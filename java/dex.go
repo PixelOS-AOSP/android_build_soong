@@ -389,6 +389,7 @@ var d8IncR8 = pctx.AndroidStaticRule("d8Incr8", blueprint.RuleParams{
 		`if [ -f "$out.deps.pc_state.new" ]; then mv "$out.deps.pc_state.new" "$out.deps.pc_state" && ` +
 		`rm -rf $out.deps.pc_state.new; fi && ` +
 		`rm -f "$outDir"/classes*.dex "$outDir/classes.dex.jar" `,
+	Pool: android.HighmemPool(),
 	CommandDeps: []string{
 		"${config.IncrementalDexInputCmd}",
 		"${config.D8Cmd}",
@@ -463,6 +464,7 @@ var d8r8 = pctx.AndroidStaticRule("d8r8", blueprint.RuleParams{
 		`${config.SoongZipCmd} $zipFlags -o $outDir/classes.dex.jar -C $outDir -f "$outDir/classes*.dex" && ` +
 		`${config.MergeZipsCmd} -D -stripFile "**/*.class" $mergeZipsFlags $out $outDir/classes.dex.jar $in && ` +
 		`rm -f "$outDir"/classes*.dex "$outDir/classes.dex.jar" `,
+	Pool: android.HighmemPool(),
 	CommandDeps: []string{
 		"${config.D8Cmd}",
 		"${config.D8Jar}",
@@ -494,6 +496,7 @@ var r8 = pctx.AndroidStaticRule("r8",
 			`${config.SoongZipCmd} $zipFlags -o $outDir/classes.dex.jar -C $outDir -f "$outDir/classes*.dex" && ` +
 			`${config.MergeZipsCmd} -D -stripFile "**/*.class" $mergeZipsFlags $out $outDir/classes.dex.jar $in && ` +
 			`rm -f "$outDir"/classes*.dex "$outDir/classes.dex.jar"`,
+		Pool: android.HighmemPool(),
 		CommandDeps: []string{
 			"${config.R8Cmd}",
 			"${config.R8Jar}",
