@@ -360,6 +360,12 @@ func (c *Cmd) wrapSandbox() {
 		}
 	}
 
+	if kernelCacheDir := os.Getenv("KERNEL_CACHE_DIR"); kernelCacheDir != "" {
+		if info, err := os.Stat(kernelCacheDir); err == nil && info.IsDir() {
+			sandboxArgs = append(sandboxArgs, "-B", kernelCacheDir)
+		}
+	}
+
 	// Stop nsjail from parsing arguments
 	sandboxArgs = append(sandboxArgs, "--")
 
