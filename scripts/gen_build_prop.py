@@ -18,6 +18,7 @@
 
 import argparse
 import contextlib
+import datetime
 import json
 import os
 import subprocess
@@ -118,6 +119,9 @@ def parse_args():
   raw_date = args.date_file.read().strip()
   config["Date"] = subprocess.check_output(["date", "-u", "-d", f"@{raw_date}"], text=True).strip()
   config["DateUtc"] = subprocess.check_output(["date", "-d", f"@{raw_date}", "+%s"], text=True).strip()
+  config["DateCustom"] = datetime.datetime.fromtimestamp(
+      int(raw_date), datetime.timezone.utc
+  ).strftime("%Y%m%d-%H%M")
 
   # build_desc is human readable strings that describe this build. This has the same info as the
   # build fingerprint.
@@ -292,7 +296,7 @@ def write_properties_from_file(file):
   print("####################################")
   print(file.read(), end="")
 
-def write_properties_from_variable(name, props, build_broken_dup_sysprop):
+def write_properties_from_variable(name, props, build_broken_dup_sysprop, custom_date=None):
   print()
   print("####################################")
   print(f"# from variable {name}")
@@ -314,6 +318,8 @@ def write_properties_from_variable(name, props, build_broken_dup_sysprop):
     props = processed_props
 
   for line in props:
+    if custom_date and "{CUSTOM_BUILD_DATE}" in line:
+      line = line.replace("{CUSTOM_BUILD_DATE}", custom_date)
     print(line)
 
 def append_additional_system_props(args):
@@ -635,7 +641,12 @@ def build_prop(args, gen_build_info, gen_common_build_props, variables):
 
   for variable in variables:
     if variable in config:
-      write_properties_from_variable(variable, config[variable], args.build_broken_dup_sysprop)
+      write_properties_from_variable(
+          variable,
+          config[variable],
+          args.build_broken_dup_sysprop,
+          config.get("DateCustom"),
+      )
 
 def main():
   args = parse_args()
