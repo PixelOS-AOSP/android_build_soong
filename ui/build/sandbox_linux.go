@@ -29,6 +29,7 @@ type Sandbox struct {
 	Enabled bool
 
 	AllowBuildBrokenUsesNetwork bool
+	AllowKernelCache            bool
 }
 
 var (
@@ -44,6 +45,7 @@ var (
 		Enabled: true,
 
 		AllowBuildBrokenUsesNetwork: true,
+		AllowKernelCache:            true,
 	}
 )
 
@@ -357,6 +359,20 @@ func (c *Cmd) wrapSandbox() {
 		bytes, err := exec.Command(ccacheExec, "-k", "cache_dir").Output()
 		if err == nil {
 			sandboxArgs = append(sandboxArgs, "-B", strings.TrimSpace(string(bytes)))
+		}
+	}
+
+	if c.Sandbox.AllowKernelCache {
+		disable, _ := c.config.Environment().Get("KERNEL_CACHE_DISABLE")
+		if kernelCacheDir, _ := c.config.Environment().Get("KERNEL_CACHE_DIR"); kernelCacheDir != "" && disable != "1" {
+			if absDir, err := filepath.Abs(kernelCacheDir); err == nil {
+				if derefDir, err := filepath.EvalSymlinks(absDir); err == nil {
+					absDir = derefDir
+				}
+				if info, err := os.Stat(absDir); err == nil && info.IsDir() {
+					sandboxArgs = append(sandboxArgs, "-B", absDir)
+				}
+			}
 		}
 	}
 
