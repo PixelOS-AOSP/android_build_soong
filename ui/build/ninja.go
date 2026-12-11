@@ -401,6 +401,11 @@ func runNinja(ctx Context, config Config, ninjaArgs []string) {
 			"CCACHE_CPP2",
 			"CCACHE_DIR",
 
+			// kernel output cache settings
+			"KERNEL_CACHE_DIR",
+			"KERNEL_CACHE_MAX_GB",
+			"KERNEL_CACHE_DISABLE",
+
 			// LLVM compiler wrapper options
 			"TOOLCHAIN_RUSAGE_OUTPUT",
 
