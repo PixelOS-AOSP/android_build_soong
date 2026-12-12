@@ -1919,8 +1919,47 @@ type ModuleOutPathContext interface {
 	ModuleSubDir() string
 }
 
+type targetPathContext interface {
+	Target() Target
+}
+
+// pageSizeSubDirSuffix separates non-default page-size intermediates for Android
+// 64-bit targets because Arm64/X86_64 cflags and ldflags depend on page-size
+// product variables that are not part of the Blueprint arch variation.
+func pageSizeSubDirSuffix(ctx ModuleOutPathContext) string {
+	tp, ok := ctx.(targetPathContext)
+	if !ok {
+		return ""
+	}
+	t := tp.Target()
+	if t.Os != Android || (t.Arch.ArchType != Arm64 && t.Arch.ArchType != X86_64) {
+		return ""
+	}
+	cfg := ctx.Config()
+	if cfg.config == nil {
+		return ""
+	}
+	maxPageSize := cfg.MaxPageSizeSupported()
+	noPageSizeMacro := cfg.NoBionicPageSizeMacro()
+	if maxPageSize == "16384" && noPageSizeMacro {
+		return "_16k"
+	}
+	var suffix string
+	if maxPageSize != "" && maxPageSize != "4096" {
+		suffix += "_pg" + maxPageSize
+	}
+	if noPageSizeMacro {
+		suffix += "_nopgmacro"
+	}
+	return suffix
+}
+
 func pathForModuleOut(ctx ModuleOutPathContext) OutputPath {
-	return PathForOutput(ctx, ".intermediates", ctx.ModuleDir(), ctx.ModuleName(), ctx.ModuleSubDir())
+	subDir := ctx.ModuleSubDir()
+	if subDir != "" {
+		subDir += pageSizeSubDirSuffix(ctx)
+	}
+	return PathForOutput(ctx, ".intermediates", ctx.ModuleDir(), ctx.ModuleName(), subDir)
 }
 
 // PathForModuleOut returns a Path representing the paths... under the module's
