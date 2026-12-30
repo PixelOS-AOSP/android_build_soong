@@ -1315,7 +1315,10 @@ func (d *Droidstubs) exportableOptionalStubCmd(ctx android.ModuleContext, params
 	params.srcJarDir = android.PathForModuleOut(ctx, params.stubConfig.stubsType.String(), "srcjars")
 	rule := android.NewRuleBuilder(pctx, ctx)
 	rule.Sbox(android.PathForModuleOut(ctx, params.stubConfig.stubsType.String()),
-		android.PathForModuleOut(ctx, fmt.Sprintf("metalava_%s.sbox.textproto", params.stubConfig.stubsType.String())))
+		android.PathForModuleOut(ctx, fmt.Sprintf("metalava_%s.sbox.textproto", params.stubConfig.stubsType.String()))).
+		Remote(android.RuleBuilderRemoteOptions{
+			Platform: blueprint.RemotePlatformJava16,
+		})
 
 	if params.stubConfig.generateStubs {
 		params.stubsDir = android.OptionalPathForPath(android.PathForModuleOut(ctx, params.stubConfig.stubsType.String(), "stubsDir"))
