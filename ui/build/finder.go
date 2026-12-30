@@ -19,6 +19,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"android/soong/finder"
@@ -250,6 +251,7 @@ func FindSources(ctx Context, config Config, f *finder.Finder) {
 
 	// Recursively look for all Android.bp files
 	androidBps := f.FindNamedAt(".", "Android.bp")
+	androidBps = ignoreSomeAndroidBps(androidBps)
 	if len(androidBps) == 0 {
 		ctx.Fatalf("No Android.bp found")
 	}
@@ -287,6 +289,24 @@ func dumpListToFile(ctx Context, config Config, list []string, filePath string) 
 	distFile(ctx, config, filePath, "soong_ui/module_paths")
 
 	return nil
+}
+
+var ignoredAndroidBpDirs []string = []string{
+	// Only used when RELEASE_ENABLE_TOT_CRONET is set.
+	"external/cronet/tot/",
+	// These depend on the software defined vehicle projects, which are not in the PixelOS manifest.
+	"platform_testing/libraries/automotive/display_safety/",
+	"platform_testing/libraries/sdv/",
+	"platform_testing/tests/automotive/display_safety/",
+	"platform_testing/tests/sdv/",
+}
+
+func ignoreSomeAndroidBps(androidBps []string) []string {
+	return slices.DeleteFunc(androidBps, func(file string) bool {
+		return slices.ContainsFunc(ignoredAndroidBpDirs, func(dir string) bool {
+			return strings.HasPrefix(file, dir)
+		})
+	})
 }
 
 func ignoreNonAndroidMetadataFiles(metadataFiles []string) []string {
